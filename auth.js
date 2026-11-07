@@ -163,6 +163,21 @@ function subscriptionDaysLeft() {
     return Math.max(0, Math.ceil((status.expiryTimestamp - Date.now()) / 86400000));
 }
 
+// تجديد تلقائي من غير كود: لو المبرمج مدّد تاريخ اشتراك المتجر من صفحته،
+// الجهاز بيسأل السيرفر بمعرّفه، ولو التاريخ لسه في المستقبل بيفعّل نفسه لوحده.
+// لو أي حاجة فشلت (مفيش نت، الدالة مش موجودة...) بيرجع false والشاشة القديمة بتشتغل عادي.
+async function syncSubscriptionFromServer() {
+    try {
+        const supabase = getSupabaseClient();
+        const { data, error } = await supabase.rpc('rpc_device_subscription', { p_device_id: getDeviceId() });
+        if(error || !data) return false;
+        const expiryMs = new Date(data).getTime();
+        if(isNaN(expiryMs) || expiryMs <= Date.now()) return false;
+        saveSubscription(generateLicenseCode(getDeviceId(), expiryMs));
+        return checkSubscriptionStatus().valid;
+    } catch(e) { return false; }
+}
+
 function activateLicense(code) {
     const check = verifyLicenseCode(getDeviceId(), code);
     if(!check.valid) return { success: false, message: check.message };

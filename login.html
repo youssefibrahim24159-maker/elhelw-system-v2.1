@@ -208,12 +208,14 @@
                 return;
             }
 
-            const subStatus = checkSubscriptionStatus();
+            let subStatus = checkSubscriptionStatus();
             if(!subStatus.valid) {
+                // المبرمج ممكن يكون جدّد الاشتراك من عنده - نسأل السيرفر قبل ما نطلب كود
+                if(await syncSubscriptionFromServer()) { location.reload(); return; }
                 document.getElementById('licenseMode').style.display = 'block';
                 document.getElementById('deviceIdDisplay').value = getDeviceId();
                 if(subStatus.expired) {
-                    document.getElementById('licenseBadge').innerHTML = '<i class="fas fa-exclamation-triangle"></i> انتهى اشتراك هذا الجهاز - محتاج تجديد';
+                    document.getElementById('licenseBadge').innerHTML = '<i class="fas fa-exclamation-triangle"></i> انتهى الاشتراك - كلّم المبرمج للتجديد، وبعد ما يجدد افتح الصفحة تاني وهتشتغل لوحدها';
                 }
                 return;
             }
